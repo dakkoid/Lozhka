@@ -1,8 +1,84 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f4ea"><title>Мера — умная кухонная ложка</title><meta name="description" content="Отмерьте какао, соберите рецепт и проверьте температуру напитка умной ложкой Мера."><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
-<body><header><a class="brand" href="#top" aria-label="Мера, в начало"><i class="mark"></i>мера</a><nav><a href="#features">О ложке</a><a href="#kitchen">Кухня</a><a href="#film">Ролик ↗</a></nav></header>
-<main id="top"><section class="hero"><div class="intro"><div class="eyebrow"><i></i> УМНАЯ КУХОННАЯ ЛОЖКА</div><h1>Всё в<br><em>меру.</em></h1><p>Щепотка, ложка или точно восемь граммов? Готовьте по ощущениям. Мера запомнит пропорции.</p><div class="actions"><a class="primary" href="#kitchen">Попробовать ложку <span>↗</span></a><a class="watch" href="#film"><b>▷</b> Смотреть ролик</a></div></div><figure class="product"><img src="assets/spoon.jpg" alt="Бордовая ложка Мера с кристаллами соли и дисплеем на ручке"><figcaption><span>МЕРА</span><span>СТАЛЬ / БОРДО</span></figcaption></figure></section>
-<section id="features" class="features"><div class="sectionhead"><p class="eyebrow"><i></i> О ЛОЖКЕ</p><h2>Что умеет <em>Мера</em></h2></div><div class="cards"><article><span class="symbol">±</span><h3>Чувствует вес</h3><p>Цифры на ручке меняются с каждой щепоткой. Наклоните ложку, чтобы отсыпать лишнее.</p></article><article><span class="symbol">≋</span><h3>Помнит рецепт</h3><p>Добавили какао — ложка отметит его и подскажет, сколько сахара взять следующим.</p></article><article><span class="symbol">°</span><h3>Различает тепло</h3><p>Опустите ложку в чашку. На дисплее появятся градусы, а световой ободок сменит цвет.</p></article></div></section>
-<section id="kitchen" class="kitchen"><div class="demo-intro"><p class="eyebrow"><i></i> ИНТЕРАКТИВНАЯ КУХНЯ</p><h2>Чашка <em>какао.</em></h2><p>Отмерьте какао и сахар для одной чашки, а затем проверьте температуру молока.</p><ol id="steps"><li>Какао <span>8 г</span></li><li>Сахар <span>4 г</span></li><li>Напиток <span>°C</span></li></ol></div><div class="station"><div class="station-head"><strong id="mode">Какао-порошок</strong><button id="reset">Начать заново ↺</button></div>
-<div class="stage" id="stage"><div class="dish"><div class="swirl"></div></div><div class="instrument" id="spoon" role="img" aria-label="Ложка, которой можно управлять жестами"><div class="bowl"><i></i></div><div class="neck"></div><div class="handle"><span id="reading">0 г</span><i></i></div></div></div><div class="console"><div class="feedback"><span id="hint" aria-live="polite">Зачерпните какао движением вниз или кнопкой.</span></div><div class="buttons"><button class="mainbtn" id="scoop">Зачерпнуть</button><button id="tilt">Отсыпать 1 г</button><button id="add">В чашку →</button></div></div></div></section>
-<section id="film" class="film"><div class="filmtext"><p class="eyebrow"><i></i> РОЛИК О МЕРЕ</p><h2>Рецепт<br><em>с голосом.</em></h2><p>Ведущая покажет, как отмерить какао, запомнить пропорции и узнать температуру напитка.</p><details><summary>Текст озвучки</summary><p>Сколько какао нужно на одну чашку? Мера поможет приготовить её шаг за шагом. Зачерпните какао. На ручке появится вес. Перебрали? Слегка наклоните ложку, чтобы отсыпать лишнее. Когда порция отмерена, добавьте её в чашку. Ложка запомнит этот шаг и подскажет следующий ингредиент. А теперь перемешайте напиток. Датчик покажет температуру. Пока какао горячее, ободок на ручке светится красным. Мера. Попробуйте приготовить свою чашку прямо на сайте.</p></details></div><video controls playsinline preload="metadata" poster="assets/cover.jpg" aria-label="Мера — ролик с ведущей"><source src="assets/mera.mp4" type="video/mp4"></video></section></main><footer><a class="brand" href="#top"><i class="mark"></i>мера</a><span>Концепт умной кухонной ложки</span><a href="#top">Наверх ↑</a></footer></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f4eb">
+  <meta name="description" content="Мера — концепт умной кухонной ложки. Приготовьте чашку какао в трёхмерной кухне, посмотрите ролик и скачайте постер.">
+  <title>Мера — умная кухонная ложка</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23551829'/%3E%3Cg transform='rotate(35 24 24)' fill='%23f7ead5'%3E%3Cellipse cx='24' cy='16' rx='7' ry='10'/%3E%3Crect x='22' y='22' width='4' height='19' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="assets/editorial.webp">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="module" src="app.js?v=2"></script>
+</head>
+<body id="top">
+  <header class="masthead">
+    <a class="wordmark" href="#top" aria-label="Мера, в начало"><i aria-hidden="true"></i>мера</a>
+    <nav aria-label="Основная навигация"><a href="#kitchen">Кухня</a><a href="#film">Ролик</a><a href="#poster">Постер</a></nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <img class="hero-photo" src="assets/editorial.webp" alt="Стальная ложка с бордовой ручкой и дисплеем рядом с керамической чашкой какао" fetchpriority="high" width="1024" height="1536">
+      <div class="hero-title">
+        <p class="eyebrow"><span class="rule"></span> Умная кухонная ложка</p>
+        <h1 id="headline">Всё в <em>меру.</em></h1>
+      </div>
+      <div class="hero-copy">
+        <p>Вес — в граммах. Тепло — в градусах.<br>И всё это в одной ложке.</p>
+        <a class="cta" href="#kitchen">Попробовать ложку <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+    <section class="kitchen section" id="kitchen" aria-labelledby="kitchen-title">
+      <div class="kitchen-intro">
+        <p class="eyebrow"><span class="rule"></span> Интерактивная кухня</p>
+        <h2 id="kitchen-title">Чашка <em>какао.</em></h2>
+        <p class="lead">Отмерьте какао и сахар, а затем погрузите ложку в чашку. Дисплей переключится с граммов на градусы.</p>
+        <ol class="ingredients" aria-label="Ход рецепта" id="steps">
+          <li><span class="dot"></span>Какао <small>8 г</small></li>
+          <li><span class="dot"></span>Сахар <small>4 г</small></li>
+          <li><span class="dot"></span>Напиток <small>°C</small></li>
+        </ol>
+      </div>
+      <div class="station">
+        <div class="stage-wrap">
+          <div id="stage" aria-label="Интерактивная модель ложки и чашки"></div>
+          <div class="meter"><span id="meter-label">Вес порции</span><strong id="reading">0 г</strong></div>
+          <button class="reset" id="reset" aria-label="Начать рецепт заново" title="Начать рецепт заново">↺</button>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><h3 id="mode">Какао-порошок</h3><span id="step-count">Шаг 1 из 3</span></div>
+          <p id="hint" aria-live="polite">Зачерпните какао. Для чашки нужно 8 г.</p>
+          <div class="buttons"><button class="cta" id="scoop">Зачерпнуть</button><button class="secondary" id="tilt" disabled>Отсыпать 1 г</button><button class="cta" id="add" hidden>Добавить в чашку →</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="features" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Внутри <em>ручки.</em></h2>
+      <div class="specs">
+        <article><h3>Весы</h3><p>Весы у основания ручки откликаются на каждую щепотку. Показания видны, пока держишь ложку над чашкой.</p></article>
+        <article><h3>Память порций</h3><p>После добавления порции рецепт переключается на следующий ингредиент. Легко вспомнить, положил ли уже сахар.</p></article>
+        <article><h3>Термометр</h3><p>Когда ложка в напитке, на дисплее появляются градусы. Красный огонёк у кнопки подсказывает, что какао ещё горячее.</p></article>
+      </div>
+    </section>
+    <section class="film section" id="film" aria-labelledby="film-title">
+      <div class="film-copy">
+        <p class="eyebrow"><span class="rule"></span> Ролик с ведущей</p>
+        <h2 id="film-title">Одна ложка.<br><em>Один рецепт.</em></h2>
+        <p class="lead">Ведущая покажет, когда отсыпать лишнюю щепотку и зачем опускать ложку в готовый напиток.</p>
+        <details><summary>Прочитать текст ролика</summary><p>Давай приготовим чашку какао. Это Мера — кухонная ложка со встроенными весами. Нам нужно восемь граммов какао. Зачерпни, и вес появится прямо на ручке. Перебор? Чуть наклони ложку и отсыпь лишнее. Добавь какао в чашку. Мера запомнит порцию и подскажет следующий шаг: четыре грамма сахара. Влей горячее молоко и перемешай. Красный огонёк предупреждает, что напиток ещё горячий. Какао остывает, и ободок меняет цвет. Теперь твоя очередь. Попробуй Меру на сайте.</p></details>
+      </div>
+      <video controls playsinline preload="none" poster="assets/cover-v2.jpg" aria-label="Мера. Рецепт с чиби-ведущей"><source src="assets/mera-v2.mp4" type="video/mp4"></video>
+    </section>
+    <section id="poster" class="poster section" aria-labelledby="poster-title">
+      <div class="poster-copy">
+        <p class="eyebrow"><span class="rule"></span> Рекламный постер</p>
+        <h2 id="poster-title">От щепотки<br><em>до грамма.</em></h2>
+        <p class="lead">От обычной столовой ложки до «Меры» с дисплеем. QR на постере открывает эту кухню.</p>
+        <a class="download" href="assets/poster.png" download="Мера — постер.png">Скачать постер для печати <span aria-hidden="true">↓</span></a>
+      </div>
+      <a class="poster-img" href="assets/poster.png" aria-label="Открыть полноразмерный постер Мера"><img src="assets/poster-preview.webp" loading="lazy" width="594" height="840" alt="Рекламный постер умной ложки Мера с QR-кодом"></a>
+    </section>
+  </main>
+  <footer><a class="wordmark" href="#top" aria-label="Мера, в начало"><i aria-hidden="true"></i>мера</a><span>Концепт кухонной ложки</span><a href="#top">Наверх ↑</a></footer>
+</body>
+</html>
