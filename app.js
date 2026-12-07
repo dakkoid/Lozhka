@@ -7,6 +7,7 @@ const state = { step: 0, weight: 0, temperature: 72, measured: false };
 const buttons = { scoop: byId('scoop'), tilt: byId('tilt'), add: byId('add') };
 const steps = [...byId('steps').children];
 let scene;
+let transferTimer;
 
 function render(message) {
   const ingredient = ingredients[state.step];
@@ -36,6 +37,7 @@ function weightHint() {
   return 'Сверх рецепта: ' + Math.abs(difference) + ' г. Наклоните ложку влево или нажмите «Отсыпать».';
 }
 function scoop() {
+  if(transferTimer)return;
   const ingredient = ingredients[state.step];
   if (!ingredient) return stir();
   if (state.weight === ingredient.target) return;
@@ -44,23 +46,27 @@ function scoop() {
   render(weightHint());
 }
 function tilt() {
-  if (state.step === 2 || !state.weight) return;
+  if (transferTimer || state.step === 2 || !state.weight) return;
   state.weight--;
   scene?.act('tilt');
   render(weightHint());
 }
 function add() {
-  if (state.weight !== ingredients[state.step]?.target) return;
-  scene?.act('pour');
+  if (transferTimer || state.weight !== ingredients[state.step]?.target) return;
+  const duration=scene?.act('pour') ?? 0;
   state.weight = 0;
   state.step++;
   render(state.step === 1 ? 'Какао в чашке. Теперь отмерьте 4 г сахара.' : 'Обе порции в чашке. Перемешайте напиток ложкой.');
+  if(duration){
+    buttons.scoop.disabled=true;buttons.tilt.disabled=true;
+    transferTimer=setTimeout(()=>{transferTimer=undefined;buttons.scoop.disabled=false;render(byId('hint').textContent);},duration);
+  }
 }
 function temperatureHint() {
   return state.temperature > 55 ? 'Ободок красный. Остудите напиток и посмотрите, как изменится цвет.' : 'Ободок сменил цвет. Какао готово!';
 }
 function stir() {
-  if (state.step !== 2) return;
+  if (transferTimer || state.step !== 2) return;
   state.measured = true;
   scene?.act('stir');
   render(temperatureHint());
@@ -72,6 +78,7 @@ function cool() {
   render(temperatureHint());
 }
 function reset() {
+  clearTimeout(transferTimer);transferTimer=undefined;buttons.scoop.disabled=false;
   Object.assign(state, { step: 0, weight: 0, temperature: 72, measured: false });
   scene?.act('reset');
   render('Потяните ложку вниз или нажмите «Зачерпнуть». Для чашки нужно 8 г.');
@@ -84,7 +91,7 @@ reset();
 
 async function loadScene() {
   try {
-    const { initScene } = await import('./scene.js?v=2');
+    const { initScene } = await import('./scene.js?v=3');
     scene = await initScene(byId('stage'), { onScoop: scoop, onTilt: tilt, onStir: stir });
     scene?.update({ ...state });
   } catch (error) {

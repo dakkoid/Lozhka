@@ -1,9 +1,11 @@
 // Local, dependency-free apart from the accompanying Three.js distribution.
 import * as T from './assets/scene/three.module.min.js';
 
+import { mug, spoonPose } from './spoon-motion.js';
+
 const DIR = new URL('./assets/scene/', import.meta.url);
 const TAU = Math.PI * 2;
-const rest = new T.Vector3(-1.07, .52, 1.10);
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const mix = T.MathUtils.lerp;
 const clamp = T.MathUtils.clamp;
@@ -126,9 +128,9 @@ function spoonBowl() {
   rings.forEach(([r,offset],j)=>{
     for(let i=0;i<=segments;i++){
       const ang=TAU*i/segments,along=r*Math.cos(ang);
-      const x=.495*along;
-      const z=.342*r*Math.sin(ang)*(1-.17*along);
-      const y=-.166*(1-r*r)+.035*along+offset;
+      const x=.51*along;
+      const z=.329*r*Math.sin(ang)*(1-.27*along);
+      const y=-.151*(1-r*r)*(1+.12*along)+.043*along+.013*along*along+offset;
       vertices.push(x,y,z);
       if(j && i){const k=j*(segments+1)+i;indices.push(k-segments-2,k-1,k,k-segments-2,k,k-segments-1);}
     }
@@ -156,10 +158,10 @@ function grip(sections) {
 
 function buildSpoon(scene,maps) {
   const body=new T.Group();scene.add(body);
-  const steel=new T.MeshPhysicalMaterial({color:'#e7e9eb',metalness:1,roughness:.14,clearcoat:.38,clearcoatRoughness:.12});
+  const steel=new T.MeshPhysicalMaterial({color:'#e7e4df',metalness:1,roughness:.20,clearcoat:.12,clearcoatRoughness:.18});
   mesh(body,spoonBowl(),steel);
-  mesh(body,grip([[.375,.122,.018,.025],[.49,.085,.024,.031],[.57,.077,.025,.026],[.70,.084,.028,.029],[.84,.108,.035,.044],[1.02,.127,.045,.049]]),steel);
-  const burgundy=new T.MeshPhysicalMaterial({color:'#682335',roughness:.32,metalness:.04,clearcoat:.64,clearcoatRoughness:.22});
+  mesh(body,grip([[.414,.112,.014,.045],[.46,.102,.017,.054],[.50,.087,.020,.058],[.54,.079,.021,.056],[.59,.074,.022,.048],[.65,.075,.024,.039],[.73,.084,.027,.036],[.80,.094,.032,.040],[.87,.110,.038,.046],[1.02,.127,.045,.049]]),steel);
+  const burgundy=new T.MeshPhysicalMaterial({color:'#581c2d',roughness:.39,metalness:.02,clearcoat:.40,clearcoatRoughness:.25});
   mesh(body,grip([[.838,.006,.004,.05],[.844,.109,.057,.05],[.865,.139,.072,.05],[.905,.15,.079,.05],[1.04,.163,.091,.048],[1.25,.174,.1,.045],[1.60,.183,.105,.043],[2.04,.185,.106,.042],[2.44,.18,.101,.043],[2.68,.163,.093,.045],[2.81,.125,.081,.045],[2.88,.077,.059,.045],[2.91,.035,.032,.045],[2.921,.001,.001,.045]]),burgundy);
   const trim=new T.MeshStandardMaterial({color:'#9e766c',metalness:.83,roughness:.26});
   panel(body,.792,.235,.095,1.68,.151,trim);
@@ -183,14 +185,17 @@ function buildSpoon(scene,maps) {
     ctx.fillText(liquid?'°C':'g',327,84);display.needsUpdate=true;
     const glow=liquid&&state.measured?(state.temperature>55?'#f36a4f':'#9ac79d'):'#dcc5ac';
     lamp.color.set(glow);lamp.emissive.set(glow);lamp.emissiveIntensity=liquid&&state.measured?.65:.13;
-    filling.visible=!liquid&&state.weight>0;
-    const fullness=Math.min(state.weight/9,1);
+    fill(state.weight,state.step);
+  }
+  function fill(weight,step){
+    filling.visible=step<2 && weight>.04;
+    const fullness=Math.min(weight/9,1);
     filling.scale.set(.30+.09*fullness,.028+.07*fullness,.18+.075*fullness);
-    filling.material.color.set(state.step===1?'#f9f2da':'#ffffff');
-    filling.material.map=state.step===1?maps.sugar:maps.powder;
+    filling.material.color.set(step===1?'#f9f2da':'#ffffff');
+    filling.material.map=step===1?maps.sugar:maps.powder;
     filling.material.bumpMap=filling.material.map;
   }
-  return {body,show};
+  return {body,show,fill};
 }
 
 function ceramicMaterial(maps) {
@@ -198,21 +203,52 @@ function ceramicMaterial(maps) {
 }
 
 function buildCup(scene,maps) {
-  const cup=new T.Group();cup.position.set(-.47,.095,-.57);scene.add(cup);
+  const cup=new T.Group();cup.position.set(mug.x,.095,mug.z);scene.add(cup);
   const ceramic=ceramicMaterial(maps);
   const saucer=lathe(cup,[[0,-.025],[.43,-.028],[.48,-.064],[.54,-.066],[.59,-.032],[.98,.018],[1.15,.097],[1.23,.139],[1.26,.155],[1.263,.17],[1.246,.187],[1.19,.184],[.96,.117],[.69,.052],[.50,.032],[0,.031]],ceramic);
   const vessel=lathe(cup,[[0,.034],[.395,.033],[.438,.052],[.447,.096],[.47,.117],[.53,.13],[.595,.202],[.658,.359],[.682,.56],[.695,.81],[.705,.945],[.711,.981],[.705,.998],[.691,1.008],[.67,1.008],[.653,.992],[.65,.962],[.644,.825],[.634,.61],[.614,.37],[.576,.233],[.51,.184],[0,.17]],ceramic,true);
   const path=new T.CatmullRomCurve3([[.65,.831,0],[.86,.893,0],[1.048,.827,0],[1.104,.661,0],[1.034,.498,0],[.85,.402,0],[.642,.392,0]].map(v=>new T.Vector3(...v)));
-  mesh(cup,new T.TubeGeometry(path,48,.084,16,false),ceramic);
+  const handle = new T.TubeGeometry(path,72,.092,24,false);
+  const vertices = handle.attributes.position;
+  for(let ring=0;ring<=72;ring++) {
+    const u=ring/72;
+    const centre=path.getPointAt(u);
+    const joint=1+.30*(Math.exp(-u*14)+Math.exp((u-1)*14));
+    for(let j=0;j<=24;j++) {
+      const k=ring*25+j;
+      vertices.setXYZ(k,centre.x+(vertices.getX(k)-centre.x)*joint,
+        centre.y+(vertices.getY(k)-centre.y)*joint,vertices.getZ(k)*1.22*joint);
+    }
+  }
+  handle.computeVertexNormals();
+  mesh(cup,handle,ceramic);
   cup.rotation.y=-.26;
   const glazeLine=new T.MeshStandardMaterial({color:'#905f48',roughness:.39,metalness:.03});
   const footLine=mesh(cup,new T.TorusGeometry(1.23,.006,8,96),glazeLine,0,.178,0);
   footLine.rotation.x=-Math.PI/2;
-  const liquid=mesh(cup,new T.CircleGeometry(.66,96),new T.MeshPhysicalMaterial({
-    map:maps.cocoa,bumpMap:maps.cocoa,bumpScale:.011,roughness:.46,metalness:0,clearcoat:.27,clearcoatRoughness:.28
-  }),0,.932,0);
+  // A shallow meniscus and moving highlights describe a liquid without embossing its colour map.
+  const waveTime={value:0}, waveStrength={value:0};
+  const surface=new T.MeshPhysicalMaterial({
+    map:maps.cocoa,roughness:.31,metalness:0,clearcoat:.30,clearcoatRoughness:.22,envMapIntensity:.53
+  });
+  surface.onBeforeCompile=shader=>{
+    shader.uniforms.rippleTime=waveTime;
+    shader.uniforms.rippleStrength=waveStrength;
+    shader.fragmentShader='uniform float rippleTime; uniform float rippleStrength;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      vec2 q=vMapUv-vec2(.52,.49);
+      float r=length(q);
+      float wave=rippleStrength*cos(47.*r-rippleTime)*exp(-3.2*r)*smoothstep(.0,.06,r);
+      vec3 tangent=normalize(dFdx(vViewPosition)+vec3(.00001));
+      vec3 bitangent=normalize(cross(normal,tangent));
+      normal=normalize(normal+wave*(tangent*q.x+bitangent*q.y));
+    `);
+  };
+  const liquid=mesh(cup,new T.CircleGeometry(.649,128),surface,0,.932,0);
+  liquid.userData.ripple=(t,strength)=>{waveTime.value=t;waveStrength.value=strength;};
   liquid.rotation.x=-Math.PI/2;
-  const rim=lathe(cup,[[.650,.934],[.653,.936],[.656,.946],[.659,.946]],new T.MeshStandardMaterial({color:'#a96f4c',roughness:.38}));
+  lathe(cup,[[.637,.932],[.645,.9325],[.650,.934],[.653,.938],[.655,.942]],new T.MeshPhysicalMaterial({color:'#825941',roughness:.28,clearcoat:.24}));
   return {cup,liquid};
 }
 
@@ -283,7 +319,7 @@ export function initScene(container,callbacks={}) {
   const noop={act(){},update(){}};
   if(!container)return noop;
   let renderer;
-  try{renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false});}
+  try{renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'default',failIfMajorPerformanceCaveat:false});}
   catch{return noop;}
   const canvas=renderer.domElement;
   canvas.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;';
@@ -291,12 +327,13 @@ export function initScene(container,callbacks={}) {
   canvas.setAttribute('role','img');
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1,1.8));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
   const scene=new T.Scene();scene.background=new T.Color('#dbc5aa');
   const env=makeEnvironment(renderer);scene.environment=env.texture;scene.environmentIntensity=.91;
-  const camera=new T.OrthographicCamera(-2,2,2,-2,.1,40);
-  camera.position.set(.10,7.4,6.4);camera.lookAt(0,.43,.05);
-  const ambient=new T.HemisphereLight('#fff6e6','#a77c62',1.24);scene.add(ambient);
+  const camera=new T.PerspectiveCamera(26,1,.08,48);
+  const focus=new T.Vector3(0,.60,.08);
+  const viewDirection=new T.Vector3(.40,4.8,6.7).normalize();
+  const ambient=new T.HemisphereLight('#fff7eb','#927866',.87);scene.add(ambient);
   const key=new T.DirectionalLight('#ffebcc',2.5);key.position.set(-4.4,6.4,2.6);key.castShadow=true;
   key.shadow.mapSize.set(1024,1024);
   Object.assign(key.shadow.camera,{left:-3.9,right:3.9,top:3.9,bottom:-3.9,near:.3,far:19});
@@ -304,10 +341,12 @@ export function initScene(container,callbacks={}) {
   const fill=new T.DirectionalLight('#fff4e6',.43);fill.position.set(3,4,-3);scene.add(fill);
 
   let frame=0,dirty=true,visible=true,dead=false;
+  let nearDistance=1, mugDistance=1;
+  const cameraTarget=new T.Vector3();
   function invalidate(){dirty=true;if(visible&&!document.hidden&&!dead&&!frame)frame=requestAnimationFrame(render);}
   const tl=new T.TextureLoader();
   function map(name,repeat=1) {
-    const t=tl.load(new URL(name+'.webp',DIR).href,invalidate,undefined,invalidate);
+    const t=tl.load(new URL(name+'.webp'+(name==='cocoa'?'?v=3':''),DIR).href,invalidate,undefined,invalidate);
     t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());
     if(repeat!==1){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);}
     return t;
@@ -322,46 +361,30 @@ export function initScene(container,callbacks={}) {
   scatter(scene,maps,contact);
   const particles=streamParticles(scene,maps);
   let state={step:0,weight:0,temperature:72,measured:false};
-  let animation=null,lastKind=null,drag=null,waterAngle=0;
-  const hover=new T.Vector3(),aim=new T.Vector3();
+  let animation=null,drag=null,waterAngle=0;
+  const hover=new T.Vector3();
   const clock=()=>performance.now();
   function position(t) {
     const body=spoon.body;
-    body.position.copy(rest);body.rotation.set(0,.36,.105,'YXZ');
-    if(state.step>=2){
-      body.position.set(-.48,1.32,-.33);
-      body.rotation.set(.02,-.02,.31,'YXZ');
+    const [x,y,z,rx,ry,rz]=spoonPose(state.step,animation?.kind,t,
+      drag?hover.x:0,drag?hover.y:0,drag?hover.z:0);
+    const finalView=state.step===2 ? (animation?.kind==='pour' ? T.MathUtils.smootherstep(t,0,.45) : 1) : 0;
+    cameraTarget.copy(focus);
+    cameraTarget.y+=.53*finalView;
+    cameraTarget.x+=.05*finalView;
+    camera.position.copy(cameraTarget).addScaledVector(viewDirection,mix(nearDistance,mugDistance,finalView));
+    camera.lookAt(cameraTarget);
+    body.position.set(x,y,z);
+    body.rotation.set(rx,ry,rz,'YXZ');
+    if(animation?.kind==='stir')liquid.rotation.z=waterAngle+.8*T.MathUtils.smootherstep(t,.20,.85);
+    liquid.userData.ripple(t*19,animation?.kind==='stir'?.27*Math.sin(Math.PI*t):0);
+    if(animation?.kind==='pour'){
+      const remaining=1-T.MathUtils.smootherstep(t,.49,.61);
+      spoon.fill(animation.weight*remaining,animation.wasSugar?1:0);
     }
-    if(animation){
-      const action=animation.kind;
-      const p=Math.sin(Math.PI*t);
-      if(action==='pour'){
-        const lift=clamp(t/.42,0,1),down=clamp((t-.57)/.43,0,1);
-        const f=T.MathUtils.smootherstep(lift,0,1)*(1-T.MathUtils.smootherstep(down,0,1));
-        const end=state.step>=2?new T.Vector3(-.48,1.32,-.33):rest;
-        body.position.copy(rest).lerp(end,T.MathUtils.smootherstep(t,0,1));
-        aim.set(-.48,1.56,-.51);body.position.lerp(aim,f);
-        body.rotation.x=-.98*f;body.rotation.y=.36*(1-f);body.rotation.z=.105+.17*f;
-      } else if(action==='scoop' || action==='tilt'){
-        body.position.y+=action==='scoop'?-.23*p:.22*p;
-        body.position.z-=.13*p;
-        body.rotation.x=(action==='scoop'?-.18:1.0)*p;
-        body.rotation.z+=(action==='scoop'?.11:-.09)*p;
-      } else if(action==='stir'){
-        body.position.x+=.27*Math.sin(TAU*t*1.5)*p;
-        body.position.z+=.26*Math.cos(TAU*t*1.5)*p;
-        body.position.y-=.40*p;
-        body.rotation.z+=.34*p;
-        liquid.rotation.z=waterAngle+t*1.22;
-      } else if(action==='cool'){
-        liquid.rotation.z=waterAngle+.14*t;
-        body.position.y+=.045*p;
-      }
-    }
-    if(drag){body.position.x+=hover.x;body.position.y+=hover.y;body.position.z+=hover.z;body.rotation.x+=hover.x*.55;}
     const dropping=animation&&(animation.kind==='pour'||animation.kind==='tilt');
-    particles.draw(body.position,dropping?clamp((t-.38)/.39,0,1):0,animation?.wasSugar);
-    spoonShadow.visible=state.step<2;
+    particles.draw(body.position,dropping?clamp((t-(animation.kind==='pour'?.49:.30))/(animation.kind==='pour'?.18:.36),0,1):0,animation?.wasSugar);
+    spoonShadow.visible=state.step<2 && animation?.kind!=='pour';
   }
   function render(time) {
     frame=0;
@@ -376,18 +399,18 @@ export function initScene(container,callbacks={}) {
   function act(kind) {
     if(kind==='reset'){animation=null;waterAngle=0;liquid.rotation.z=0;}
     else{
-      const lengths={scoop:680,tilt:660,pour:1190,stir:1270,cool:560};
+      const lengths={scoop:680,tilt:660,pour:1580,stir:1700,cool:560};
       const duration=lengths[kind];
       if(duration){
-        const wasSugar=kind==='pour'?lastKind===1||state.step===1:lastKind===1;
+        const wasSugar=state.step===1;
         waterAngle=liquid.rotation.z;
-        animation={kind,start:clock(),duration:reduced.matches?140:duration,wasSugar};
+        animation={kind,weight:state.weight,start:clock(),duration:reduced.matches?140:duration,wasSugar};
       }
     }
     invalidate();
+    return animation?.duration ?? 0;
   }
   function update(next) {
-    lastKind=state.step;
     state={...state,...next};
     spoon.show(state);ingredient.update(state.step);invalidate();
   }
@@ -395,7 +418,11 @@ export function initScene(container,callbacks={}) {
     const {width,height}=container.getBoundingClientRect();
     if(width<1||height<1)return;
     const aspect=width/height,span=Math.max(3.84,3.65*aspect);
-    camera.left=-span/2;camera.right=span/2;camera.top=span/aspect/2;camera.bottom=-camera.top;
+    camera.aspect=aspect;
+    const distance=span/aspect/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+    nearDistance=distance;
+    // Fit the raised grip into the portrait frame. Its tip and display remain visible above the rim.
+    mugDistance=distance*1.15;
     camera.updateProjectionMatrix();renderer.setSize(width,height,false);invalidate();
   }
   container.append(canvas);
@@ -415,7 +442,7 @@ export function initScene(container,callbacks={}) {
     return ray.intersectObject(spoon.body,true).length>0;
   }
   function begin(contact, id) {
-    if (drag || !spoonHit(contact)) return false;
+    if (drag || animation?.kind==='pour' || !spoonHit(contact)) return false;
     drag = {id, x:contact.clientX, y:contact.clientY, px:contact.clientX, py:contact.clientY, distance:0};
     hover.set(0,0,0);
     canvas.style.cursor='grabbing';
