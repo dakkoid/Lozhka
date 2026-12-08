@@ -5,6 +5,7 @@ const ingredients = [
 ];
 const state = { step: 0, weight: 0, temperature: 72, measured: false };
 const buttons = { scoop: byId('scoop'), tilt: byId('tilt'), add: byId('add') };
+const grams = value => Number(value.toFixed(1)).toLocaleString('ru-RU');
 const steps = [...byId('steps').children];
 let scene;
 let transferTimer;
@@ -15,7 +16,7 @@ function render(message) {
   byId('mode').textContent = ingredient?.name ?? 'Какао с молоком';
   byId('step-count').textContent = 'Шаг ' + (state.step + 1) + ' из 3';
   byId('meter-label').textContent = ingredient ? 'Вес порции' : 'Температура';
-  byId('reading').textContent = ingredient ? state.weight + ' г' : state.measured ? state.temperature + ' °C' : '— °C';
+  byId('reading').textContent = ingredient ? grams(state.weight) + ' г' : state.measured ? state.temperature + ' °C' : '— °C';
   steps.forEach((item, index) => {
     item.classList.toggle('done', index < state.step || (index === 2 && state.measured && state.temperature <= 55));
     item.classList.toggle('active', index === state.step);
@@ -24,7 +25,7 @@ function render(message) {
   });
   buttons.scoop.hidden = Boolean(onTarget);
   buttons.scoop.textContent = ingredient ? 'Зачерпнуть' : 'Перемешать';
-  buttons.tilt.textContent = ingredient ? 'Отсыпать 1 г' : 'Остудить';
+  buttons.tilt.textContent = ingredient ? 'Отсыпать' : 'Остудить';
   buttons.tilt.disabled = ingredient ? state.weight === 0 : !state.measured || state.temperature <= 38;
   buttons.add.hidden = !onTarget;
   byId('hint').textContent = message;
@@ -33,21 +34,28 @@ function render(message) {
 function weightHint() {
   const difference = ingredients[state.step].target - state.weight;
   if (difference === 0) return 'Точно по рецепту. Добавьте порцию в чашку.';
-  if (difference > 0) return 'Ещё ' + difference + ' г до нужного веса. Зачерпните ещё раз.';
-  return 'Сверх рецепта: ' + Math.abs(difference) + ' г. Наклоните ложку влево или нажмите «Отсыпать».';
+  if (difference > 0) return 'Ещё ' + grams(difference) + ' г до нужного веса. Зачерпните ещё раз.';
+  return 'Сверх рецепта: ' + grams(Math.abs(difference)) + ' г. Наклоните ложку влево или нажмите «Отсыпать».';
+}
+function weigh(value) {
+  if (transferTimer || state.step >= 2) return;
+  const next = Math.round(Math.max(0, Math.min(16, value)) * 10) / 10;
+  if (next === state.weight) return;
+  state.weight = next;
+  render(weightHint());
 }
 function scoop() {
   if(transferTimer)return;
   const ingredient = ingredients[state.step];
   if (!ingredient) return stir();
   if (state.weight === ingredient.target) return;
-  state.weight = Math.min(20, state.weight + ingredient.scoop);
+  state.weight = Math.min(ingredient.target, Math.round((state.weight + ingredient.scoop) * 10) / 10);
   scene?.act('scoop');
   render(weightHint());
 }
 function tilt() {
   if (transferTimer || state.step === 2 || !state.weight) return;
-  state.weight--;
+  state.weight = Math.max(0, Math.round((state.weight - Math.min(1, state.weight > ingredients[state.step].target ? state.weight - ingredients[state.step].target : 1)) * 10) / 10);
   scene?.act('tilt');
   render(weightHint());
 }
@@ -81,7 +89,7 @@ function reset() {
   clearTimeout(transferTimer);transferTimer=undefined;buttons.scoop.disabled=false;
   Object.assign(state, { step: 0, weight: 0, temperature: 72, measured: false });
   scene?.act('reset');
-  render('Потяните ложку вниз или нажмите «Зачерпнуть». Для чашки нужно 8 г.');
+  render('Ведите ложку вниз через какао. Глубина движения задаёт вес. Наклон влево отсыпает лишнее.');
 }
 buttons.scoop.addEventListener('click', scoop);
 buttons.tilt.addEventListener('click', () => state.step < 2 ? tilt() : cool());
@@ -91,8 +99,8 @@ reset();
 
 async function loadScene() {
   try {
-    const { initScene } = await import('./scene.js?v=3');
-    scene = await initScene(byId('stage'), { onScoop: scoop, onTilt: tilt, onStir: stir });
+    const { initScene } = await import('./scene.js?v=4');
+    scene = await initScene(byId('stage'), { onScoop: scoop, onWeigh: weigh, onStir: stir });
     scene?.update({ ...state });
   } catch (error) {
     console.warn('Трёхмерная сцена недоступна.', error);

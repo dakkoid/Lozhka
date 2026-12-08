@@ -173,14 +173,23 @@ function buildSpoon(scene,maps) {
   panel(body,.042,.009,.004,2.27,.149,trim);
   const lamp=new T.MeshStandardMaterial({color:'#e8c5ab',emissive:'#91613d',emissiveIntensity:.43,roughness:.38});
   mesh(body,grip([[.905,.152,.082,.05],[.932,.154,.083,.05]]),lamp);
-  const filling=mesh(body,new T.SphereGeometry(1,48,24),new T.MeshStandardMaterial({map:maps.powder,roughness:.96,bumpMap:maps.powder,bumpScale:.024}),-.047,-.07,0);
+  const heap=new T.SphereGeometry(1,64,36);
+  const grains=heap.attributes.position;
+  for(let i=0;i<grains.count;i++){
+    const x=grains.getX(i),y=grains.getY(i),z=grains.getZ(i);
+    const rough=.026*Math.sin(23*x+13*z)*Math.cos(18*z-7*y)+.018*Math.sin(39*x-24*z);
+    const slope=.15*x-.07*z+.09*Math.sin(5*x+2*z);
+    grains.setXYZ(i,x*(1+rough),y+slope+rough,z*(1+rough));
+  }
+  heap.computeVertexNormals();
+  const filling=mesh(body,heap,new T.MeshStandardMaterial({map:maps.powder,roughness:.96,bumpMap:maps.powder,bumpScale:.024}),-.047,-.07,0);
   const ctx=screen.getContext('2d');
   function show(state){
     const liquid=state.step>=2;
     const readout=liquid?(state.measured?state.temperature:'—'):state.weight;
     ctx.fillStyle='#181c1a';ctx.fillRect(0,0,512,144);
     ctx.fillStyle='#e7f1de';ctx.font='500 98px Consolas, monospace';
-    ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(readout.toString(),306,78);
+    ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(readout.toString().replace('.',','),306,78);
     ctx.font='46px Segoe UI, sans-serif';ctx.textAlign='left';
     ctx.fillText(liquid?'°C':'g',327,84);display.needsUpdate=true;
     const glow=liquid&&state.measured?(state.temperature>55?'#f36a4f':'#9ac79d'):'#dcc5ac';
@@ -253,16 +262,29 @@ function buildCup(scene,maps) {
 }
 
 function buildIngredient(scene,maps) {
-  const bowl=new T.Group();bowl.position.set(-1.09,.022,1.12);scene.add(bowl);
+  const bowl=new T.Group();bowl.position.set(-1.09,.022,1.12);bowl.scale.set(1.48,1.06,1.48);scene.add(bowl);
   const clay=new T.MeshPhysicalMaterial({color:'#9d5b4a',roughness:.41,clearcoat:.26,clearcoatRoughness:.46});
   lathe(bowl,[[0,.002],[.28,.001],[.31,.023],[.39,.05],[.465,.139],[.486,.22],[.48,.239],[.464,.243],[.45,.227],[.419,.161],[.365,.097],[.26,.057],[0,.054]],clay);
   const powder=mesh(bowl,new T.SphereGeometry(1,64,24),new T.MeshStandardMaterial({map:maps.powder,bumpMap:maps.powder,bumpScale:.022,roughness:1}),0,.139,0);
   powder.scale.set(.429,.085,.429);
+  const pos=powder.geometry.attributes.position;
+  const original=pos.array.slice();
+  let lastDepth=-1;
+  function disturb(depth){
+    if(Math.abs(lastDepth-depth)<.025)return;
+    lastDepth=depth;
+    for(let i=0;i<pos.count;i++){
+      const x=original[3*i], y=original[3*i+1], z=original[3*i+2];
+      const channel=Math.exp(-4*(x+.17)**2-15*(z-.08)**2)*Math.max(0,y);
+      pos.setY(i,y-channel*depth*.65);
+    }
+    pos.needsUpdate=true;powder.geometry.computeVertexNormals();
+  }
   function update(step){
     const tex=step===1?maps.sugar:maps.powder;
     powder.material.map=tex;powder.material.bumpMap=tex;
   }
-  return {update};
+  return {update,disturb};
 }
 
 function sugarTexture() {
@@ -297,19 +319,23 @@ function scatter(scene,maps,contact) {
 }
 
 function streamParticles(scene,maps) {
-  const geometry=new T.IcosahedronGeometry(1,0);
+  const geometry=new T.IcosahedronGeometry(1,1);
   const m=new T.MeshStandardMaterial({color:'#794730',roughness:.95});
-  const drops=new T.InstancedMesh(geometry,m,34);
+  const drops=new T.InstancedMesh(geometry,m,122);
   scene.add(drops);drops.visible=false;
   const dummy=new T.Object3D(),random=seed(3781),seeds=Array.from({length:drops.count},()=>[random(),random(),random(),random()]);
-  function draw(pos,phase,sugar) {
-    drops.visible=phase>0&&phase<1;
+  function draw(pos,phase,sugar,flow=0,clock=0) {
+    const continuous=flow>.01;
+    drops.visible=continuous||(phase>0&&phase<1);
     if(!drops.visible)return;
-    m.color.set(sugar?'#efdeb9':'#683d2a');
+    m.color.set(sugar?'#eee2c7':'#71432c');
     seeds.forEach(([offset,side,depth,size],i)=>{
-      const t=clamp(phase*1.65-offset*.65,0,1);
-      dummy.position.set(pos.x-.15+(side-.5)*.115*t,pos.y-.03-t*t*.60,pos.z+(depth-.5)*.111*t);
-      const scale=t>0&&t<1?.007+.008*size:0;dummy.scale.setScalar(scale);dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix);
+      const t=continuous?(offset+clock*(2.0+.45*size))%1:clamp(phase*1.6-offset*.6,0,1);
+      const enabled=!continuous||i<18+flow*104;
+      const spread=.035+.14*t;
+      dummy.position.set(pos.x-.11+(side-.5)*spread,pos.y-.047-t*t*(continuous?.38:.60),pos.z+.22+(depth-.5)*spread+t*.048);
+      dummy.scale.setScalar(enabled&&t>0&&t<1?.008+.012*size:0);
+      dummy.updateMatrix();drops.setMatrixAt(i,dummy.matrix);
     });drops.instanceMatrix.needsUpdate=true;
   }
   return {draw};
@@ -364,6 +390,7 @@ export function initScene(container,callbacks={}) {
   let animation=null,drag=null,waterAngle=0;
   const hover=new T.Vector3();
   const clock=()=>performance.now();
+  let stroke=null;
   function position(t) {
     const body=spoon.body;
     const [x,y,z,rx,ry,rz]=spoonPose(state.step,animation?.kind,t,
@@ -376,28 +403,41 @@ export function initScene(container,callbacks={}) {
     camera.lookAt(cameraTarget);
     body.position.set(x,y,z);
     body.rotation.set(rx,ry,rz,'YXZ');
+    if(stroke && state.step<2){
+      const {depth, tilt, travel}=stroke;
+      body.position.set(-1.07+travel*.14,.54-depth*.24+tilt*.10,1.10+depth*.07);
+      body.rotation.set(tilt*1.03-depth*.08,.36,.105-depth*.07,'YXZ');
+    }
     if(animation?.kind==='stir')liquid.rotation.z=waterAngle+.8*T.MathUtils.smootherstep(t,.20,.85);
     liquid.userData.ripple(t*19,animation?.kind==='stir'?.27*Math.sin(Math.PI*t):0);
     if(animation?.kind==='pour'){
       const remaining=1-T.MathUtils.smootherstep(t,.49,.61);
       spoon.fill(animation.weight*remaining,animation.wasSugar?1:0);
     }
+    ingredient.disturb(stroke?.depth??0);
     const dropping=animation&&(animation.kind==='pour'||animation.kind==='tilt');
-    particles.draw(body.position,dropping?clamp((t-(animation.kind==='pour'?.49:.30))/(animation.kind==='pour'?.18:.36),0,1):0,animation?.wasSugar);
+    particles.draw(body.position,dropping?clamp((t-(animation.kind==='pour'?.49:.30))/(animation.kind==='pour'?.18:.36),0,1):0,animation?.wasSugar??state.step===1,stroke?.flow??0,clock()/1000);
     spoonShadow.visible=state.step<2 && animation?.kind!=='pour';
   }
   function render(time) {
     frame=0;
     if(dead||!visible||document.hidden)return;
     const t=animation?clamp((time-animation.start)/animation.duration,0,1):0;
+    if(drag && stroke && stroke.tilt>.14 && state.weight>0){
+      const dt=clamp((time-drag.last)/1000,0,.06);
+      drag.mass=Math.max(0,drag.mass-dt*5.0*stroke.tilt**1.9);
+      callbacks.onWeigh?.(drag.mass);
+      stroke.flow=state.weight>0?stroke.tilt:0;
+    }
+    if(drag)drag.last=time;
     if(dirty||animation||drag){
       position(t);renderer.render(scene,camera);dirty=false;
     }
     if(animation&&t>=1){waterAngle=liquid.rotation.z;animation=null;dirty=true;}
-    if(animation||dirty)frame=requestAnimationFrame(render);
+    if(!frame&&(animation||dirty||drag))frame=requestAnimationFrame(render);
   }
   function act(kind) {
-    if(kind==='reset'){animation=null;waterAngle=0;liquid.rotation.z=0;}
+    if(kind==='reset'){drag=null;stroke=null;animation=null;waterAngle=0;liquid.rotation.z=0;}
     else{
       const lengths={scoop:680,tilt:660,pour:1580,stir:1700,cool:560};
       const duration=lengths[kind];
@@ -443,7 +483,7 @@ export function initScene(container,callbacks={}) {
   }
   function begin(contact, id) {
     if (drag || animation?.kind==='pour' || !spoonHit(contact)) return false;
-    drag = {id, x:contact.clientX, y:contact.clientY, px:contact.clientX, py:contact.clientY, distance:0};
+    drag = {id, mode:null, mass:state.weight, startMass:state.weight, peak:0, last:clock(), x:contact.clientX, y:contact.clientY, px:contact.clientX, py:contact.clientY, distance:0};
     hover.set(0,0,0);
     canvas.style.cursor='grabbing';
     invalidate();
@@ -451,18 +491,32 @@ export function initScene(container,callbacks={}) {
   }
   function move(contact) {
     const dx=contact.clientX-drag.x, dy=contact.clientY-drag.y;
+    if(state.step<2){
+      const span=container.clientWidth;
+      if(!drag.mode && Math.hypot(dx,dy)>5){
+        if(-dx>Math.abs(dy)*.85 && state.weight>0)drag.mode='tilt';
+        else if(dy>0)drag.mode='scoop';
+      }
+      const depth=drag.mode==='scoop'?clamp(dy/(span*.32),0,1):0;
+      const tilt=drag.mode==='tilt'?clamp(-dx/(span*.24),0,1):0;
+      stroke={depth,tilt,travel:clamp(dx/(span*.30),-1,1),flow:tilt && state.weight>0?tilt:0};
+      if(drag.mode==='scoop'){
+        drag.peak=Math.max(drag.peak,clamp((depth-.15)/.85,0,1));
+        drag.mass=Math.min(16,drag.startMass+drag.peak*(state.step===0?12:7));
+        callbacks.onWeigh?.(drag.mass);
+      }
+    }
     drag.distance+=Math.hypot(contact.clientX-drag.px,contact.clientY-drag.py);
     drag.px=contact.clientX; drag.py=contact.clientY;
     hover.set(clamp(dx/170,-.40,.40),clamp(-dy/200,-.14,.25),clamp(dy/150,-.23,.27));
     invalidate();
   }
-  function cancel() { drag=null; canvas.style.cursor='grab'; invalidate(); }
+  function cancel() { drag=null;stroke=null; canvas.style.cursor='grab'; invalidate(); }
   function release(contact) {
     const dx=contact.clientX-drag.x,dy=contact.clientY-drag.y,distance=drag.distance;
     cancel();
     if(state.step>=2){if(distance>13||Math.abs(dx)+Math.abs(dy)<8)callbacks.onStir?.();}
-    else if(dx<-18&&Math.abs(dx)>Math.abs(dy))callbacks.onTilt?.();
-    else if(dy>12||Math.abs(dx)+Math.abs(dy)<8)callbacks.onScoop?.();
+    else if(distance<5 && Math.abs(dx)+Math.abs(dy)<5)callbacks.onScoop?.();
   }
   // Native scroll is suppressed only when a finger lands on the spoon.
   canvas.addEventListener('touchstart', e=>{
